@@ -1,0 +1,21 @@
+.app { min-height: 100vh; }
+.topbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.topbar ul { display: flex; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+.content { min-width: 0; }
+
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+.split { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.split-alt { display:block; }
+
+.calendar-layout { display: flex; gap: 1rem; align-items: flex-start; }
+.calendar-main { flex: 1; min-width: 0; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cell { text-align: left; }
+
+.availability-row { display: flex; gap: 0.5rem; align-items: center; }
+.brand { font-size: larger;}
+
+ul[aria-label="Status key"] li:nth-child(1) { color: blue; } /* planned */
+ul[aria-label="Status key"] li:nth-child(2) { color: green; } /* done */
+ul[aria-label="Status key"] li:nth-child(3) { color: red; } /* missed */
