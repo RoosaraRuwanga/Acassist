@@ -1,8 +1,8 @@
-export default function Layout({ pages, current, onNavigate, children }) {
+export default function Layout({ pages, current, onNavigate, user, onLogout, children }) {
   return (
     <div className="app">
       <header className="topbar">
-        <p className="brand">Acassist</p>
+        <p className="brand">Study Planner</p>
         <nav aria-label="Main">
           <ul>
             {pages.map((name) => (
@@ -18,6 +18,10 @@ export default function Layout({ pages, current, onNavigate, children }) {
             ))}
           </ul>
         </nav>
+        <div className="account">
+          <span>{user.fullName}</span>
+          <button type="button" onClick={onLogout}>Log out</button>
+        </div>
       </header>
       <main className="content">{children}</main>
     </div>
