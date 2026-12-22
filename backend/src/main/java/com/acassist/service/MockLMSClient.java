@@ -2,6 +2,7 @@ package com.acassist.service;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import com.acassist.service.LMSExceptions.LMSException;
 
 import java.time.Instant;
 // Chronounit is an enum (think integers with names) to have date and time stuff in units

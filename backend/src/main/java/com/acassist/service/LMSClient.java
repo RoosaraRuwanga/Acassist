@@ -1,5 +1,6 @@
 package com.acassist.service;
 
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.List;
 
@@ -8,10 +9,10 @@ import java.util.List;
 public interface LMSClient {
     // account login
     LMSSession login(String username, String password);
-    // reminder if you forget (because i know you will) that whatevers in <> is the data type of the List
+    // (comment for teammate) reminder if you forget: whatevers in <> is the data type of the List
     List<LMSCourse> getCourses(LMSSession session);
-    // get all assignments for coruses
-    List<LmsAssignment> getAssignments(LMSSession session, List<Long> courseIds);
+    // get all assignments for courses
+    List<LMSAssignment> getAssignments(LMSSession session, List<Long> courseIds);
     // session data
     record LMSSession(String token, long userId, String fullName) {}
     // course data
