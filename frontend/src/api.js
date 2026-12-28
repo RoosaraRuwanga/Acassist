@@ -1,9 +1,14 @@
 // Calls to the Spring Boot backend. Requests to /api are proxied (see vite.config.js).
-// Set VITE_FAKE_AUTH=true in .env.local to log in without a backend (username demo, password demo).
+// Fake login (VITE_FAKE_AUTH=true in .env.local) is only for working without the backend.
 
-const FAKE_AUTH = true;
-//const FAKE_AUTH = import.meta.env.VITE_FAKE_AUTH === 'true';
+const FAKE_AUTH = import.meta.env.VITE_FAKE_AUTH === 'true';
 let fakeUser = null;
+let unauthorizedHandler = null;
+
+/** App.jsx registers a function that returns the user to the login page after a 401. */
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn;
+}
 
 async function request(path, options = {}) {
   const response = await fetch(`/api${path}`, {
@@ -13,6 +18,9 @@ async function request(path, options = {}) {
   });
 
   if (!response.ok) {
+    if (response.status === 401 && unauthorizedHandler && path !== '/auth/lms-login' && path !== '/auth/me') {
+      unauthorizedHandler();
+    }
     let message = 'Something went wrong. Try again.';
     try {
       const body = await response.json();
@@ -27,6 +35,8 @@ async function request(path, options = {}) {
 
   return response.status === 204 ? null : response.json();
 }
+
+// ---- auth ----
 
 export async function login(username, password) {
   if (FAKE_AUTH) {
@@ -56,4 +66,44 @@ export async function logout() {
     return null;
   }
   return request('/auth/logout', { method: 'POST' });
+}
+
+// ---- LMS, modules, tasks ----
+
+export const importFromLms = () => request('/lms/import', { method: 'POST' });
+export const getCourses = () => request('/courses');
+export const getModuleAnalysis = () => request('/modules/analysis');
+
+export const getTasks = () => request('/tasks');
+export const createTask = (task) => request('/tasks', { method: 'POST', body: JSON.stringify(task) });
+export const updateTask = (id, changes) =>
+  request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+
+// ---- availability ----
+
+export const getAvailability = () => request('/availability');
+export const saveAvailability = (data) =>
+  request('/availability', { method: 'PUT', body: JSON.stringify(data) });
+
+// ---- schedule ----
+
+export const getSchedule = () => request('/schedule/current');
+export const generateSchedule = () => request('/schedule/generate', { method: 'POST' });
+export const rescheduleSchedule = () => request('/schedule/reschedule', { method: 'POST' });
+export const markBlock = (id, status) =>
+  request(`/schedule/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+
+// ---- AI guide ----
+
+export const createGuide = (taskId, note) =>
+  request(`/tasks/${taskId}/guide`, { method: 'POST', body: JSON.stringify({ note }) });
+
+/** Returns the saved guide, or null if none has been created yet. */
+export async function getGuide(taskId) {
+  try {
+    return await request(`/tasks/${taskId}/guide`);
+  } catch (err) {
+    if (err.status === 404) return null;
+    throw err;
+  }
 }

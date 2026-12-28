@@ -18,11 +18,21 @@ export function addDays(iso, n) {
   return toISO(d);
 }
 
+export function today() {
+  return toISO(new Date());
+}
+
+/** Monday of the week that contains the given date. */
+export function startOfWeek(iso) {
+  const offset = (fromISO(iso).getDay() + 6) % 7;
+  return addDays(iso, -offset);
+}
+
 export function formatDay(iso) {
   return fromISO(iso).toLocaleDateString('en-GB', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
-    month: 'long',
+    month: 'short',
   });
 }
 

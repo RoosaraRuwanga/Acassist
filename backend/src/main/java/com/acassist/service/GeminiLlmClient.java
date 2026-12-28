@@ -51,7 +51,7 @@ public class GeminiLlmClient implements LlmClient {
             if (response.statusCode() != 200) {
                 String message = root.path("error").path("message").asText("unknown error");
                 if (response.statusCode() == 429) {
-                    message = "Rate limit reached. Wait a minute and try again.";
+                    message = "rate limit reached :(";
                 }
                 throw new LlmException("AI request failed: " + message);
             }
@@ -68,7 +68,8 @@ public class GeminiLlmClient implements LlmClient {
             }
             return text.toString();
         } catch (IOException e) {
-            throw new LlmException("Could not reach the AI service.", e);
+            throw new LlmException("Could not reach the AI service ("
+                    + e.getClass().getSimpleName() + ": " + e.getMessage() + ")", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new LlmException("The AI request was interrupted.", e);

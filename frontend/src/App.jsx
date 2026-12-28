@@ -4,13 +4,15 @@ import LoginPage from './pages/LoginPage.jsx';
 import SchedulePage from './pages/SchedulePage.jsx';
 import CalendarPage from './pages/CalendarPage.jsx';
 import TasksPage from './pages/TasksPage.jsx';
+import ModulesPage from './pages/ModulesPage.jsx';
 import AvailabilityPage from './pages/AvailabilityPage.jsx';
-import { getCurrentUser, logout } from './api.js';
+import { getCurrentUser, logout, setUnauthorizedHandler } from './api.js';
 
 const PAGES = {
   Schedule: SchedulePage,
   Calendar: CalendarPage,
   Tasks: TasksPage,
+  Modules: ModulesPage,
   Availability: AvailabilityPage,
 };
 
@@ -20,6 +22,8 @@ export default function App() {
   const [current, setCurrent] = useState('Schedule');
 
   useEffect(() => {
+    // After a backend restart the session is gone: return to the login page.
+    setUnauthorizedHandler(() => setUser(null));
     getCurrentUser()
       .then(setUser)
       .catch(() => setUser(null))

@@ -14,4 +14,4 @@ Invoke-RestMethod -Uri "$b/modules/analysis" -WebSession $s | ConvertTo-Json -De
 Invoke-RestMethod -Method Post -Uri "$b/schedule/generate" -WebSession $s | ConvertTo-Json -Depth 4
 
 -GEMINI API KEY
-AQ.Ab8RN6LugR_vBfdIGJ6crKwerDWSGVf4Gi1ZPbzWep7T9TzplA
+AQ.Ab8RN6LfG7YfbqwC-1ADYH7gQnb8UdYi10MPGOw-uWT4DHOUVg

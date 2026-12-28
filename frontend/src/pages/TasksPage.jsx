@@ -1,30 +1,94 @@
-import { useState } from 'react';
-import { tasks as initialTasks, courses } from '../sampleData.js';
+import { useEffect, useState } from 'react';
+import { getTasks, createTask, updateTask, importFromLms } from '../api.js';
+import GuidePanel from '../components/GuidePanel.jsx';
 
-const emptyForm = { title: '', course: courses[0], deadline: '', weight: '', hours: '' };
+const emptyForm = { title: '', course: '', deadline: '', weight: '', hours: '' };
 
 export default function TasksPage() {
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [guideTask, setGuideTask] = useState(null);
+
+  async function load() {
+    try {
+      setTasks(await getTasks());
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function handleAdd() {
-    if (!form.title || !form.deadline) return;
-    // TODO: send to the backend (POST /api/tasks)
-    setTasks([...tasks, { id: Date.now(), ...form, status: 'Scheduled' }]);
-    setForm(emptyForm);
+  async function handleImport() {
+    setMessage('');
+    setError('');
+    try {
+      const r = await importFromLms();
+      setMessage(
+        `Imported ${r.courses} modules. Tasks created: ${r.tasksCreated}, updated: ${r.tasksUpdated}, skipped (no due date): ${r.skipped}.`
+      );
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
   }
+
+  async function handleAdd() {
+    if (!form.title || !form.deadline) {
+      setError('A task needs a title and a deadline.');
+      return;
+    }
+    try {
+      await createTask({
+        title: form.title,
+        course: form.course,
+        deadline: form.deadline,
+        weight: form.weight === '' ? null : Number(form.weight),
+        hours: form.hours === '' ? null : Number(form.hours),
+      });
+      setForm(emptyForm);
+      setError('');
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  // Saves a changed hours or weight value when the field loses focus.
+  async function saveField(task, field, value) {
+    if (value === '' || Number(value) === task[field]) return;
+    try {
+      await updateTask(task.id, { [field]: Number(value) });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const courseNames = [...new Set(tasks.map((t) => t.course).filter(Boolean))];
 
   return (
     <section>
       <header>
         <h1>Tasks</h1>
-        <p>Tasks will appear here automatically after review.</p>
-        <p>You can add tasks manually if desired.</p>
+        <p>Import your assignments from the LMS, or add tasks by hand. Set the hours each task needs.</p>
+        <button type="button" onClick={handleImport}>Import from LMS</button>
       </header>
+
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <div className="split">
         <section className="task-form">
@@ -35,11 +99,12 @@ export default function TasksPage() {
           </div>
           <div>
             <label htmlFor="task-course">Course</label>
-            <select id="task-course" name="course" value={form.course} onChange={handleChange}>
-              {courses.map((c) => (
-                <option key={c}>{c}</option>
+            <input id="task-course" name="course" type="text" list="course-options" value={form.course} onChange={handleChange} />
+            <datalist id="course-options">
+              {courseNames.map((c) => (
+                <option key={c} value={c} />
               ))}
-            </select>
+            </datalist>
           </div>
           <div>
             <label htmlFor="task-deadline">Deadline</label>
@@ -58,32 +123,64 @@ export default function TasksPage() {
 
         <section className="task-list">
           <h2>All tasks</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Course</th>
-                <th>Deadline</th>
-                <th>Weight</th>
-                <th>Hours</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.title}</td>
-                  <td>{t.course}</td>
-                  <td>{t.deadline}</td>
-                  <td>{t.weight}%</td>
-                  <td>{t.hours}</td>
-                  <td>{t.status}</td>
+          {loading && <p>Loading...</p>}
+          {!loading && tasks.length === 0 && <p>No tasks yet. Import from the LMS or add one.</p>}
+          {tasks.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Course</th>
+                  <th>Deadline</th>
+                  <th>Weight (%)</th>
+                  <th>Hours</th>
+                  <th>Status</th>
+                  <th>Source</th>
+                  <th>AI guide</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tasks.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.title}</td>
+                    <td>{t.course}</td>
+                    <td>{t.deadline}</td>
+                    <td>
+                      <input
+                        key={`w-${t.id}-${t.weight}`}
+                        type="number"
+                        min="0"
+                        max="100"
+                        aria-label={`Weight for ${t.title}`}
+                        defaultValue={t.weight ?? ''}
+                        onBlur={(e) => saveField(t, 'weight', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        key={`h-${t.id}-${t.hours}`}
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        aria-label={`Hours for ${t.title}`}
+                        defaultValue={t.hours ?? ''}
+                        onBlur={(e) => saveField(t, 'hours', e.target.value)}
+                      />
+                    </td>
+                    <td>{t.status}</td>
+                    <td>{t.source}</td>
+                    <td>
+                      <button type="button" onClick={() => setGuideTask(t)}>Get guide</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </section>
       </div>
+
+      {guideTask && <GuidePanel task={guideTask} onClose={() => setGuideTask(null)} />}
     </section>
   );
 }
