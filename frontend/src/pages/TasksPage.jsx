@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getTasks, createTask, updateTask, importFromLms } from '../api.js';
-import GuidePanel from '../components/GuidePanel.jsx';
+import { getTasks, createTask, updateTask, deleteTask, importFromLms } from '../api.js';
 
 const emptyForm = { title: '', course: '', deadline: '', weight: '', hours: '' };
 
@@ -10,7 +9,7 @@ export default function TasksPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [guideTask, setGuideTask] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
 
   async function load() {
     try {
@@ -77,13 +76,25 @@ export default function TasksPage() {
     }
   }
 
+  async function handleDelete(id) {
+    setMessage('');
+    try {
+      await deleteTask(id);
+      setConfirmId(null);
+      setMessage('Task deleted, together with its study blocks. Regenerate the schedule to update the plan.');
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const courseNames = [...new Set(tasks.map((t) => t.course).filter(Boolean))];
 
   return (
     <section>
       <header>
         <h1>Tasks</h1>
-        <p>Import your assignments from the LMS, or add tasks by hand. Set the hours each task needs.</p>
+        <p>Import your assignments from the LMS, or add tasks by hand. Set the hours each task needs. The AI guide is on the Schedule page.</p>
         <button type="button" onClick={handleImport}>Import from LMS</button>
       </header>
 
@@ -136,7 +147,7 @@ export default function TasksPage() {
                   <th>Hours</th>
                   <th>Status</th>
                   <th>Source</th>
-                  <th>AI guide</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +181,14 @@ export default function TasksPage() {
                     <td>{t.status}</td>
                     <td>{t.source}</td>
                     <td>
-                      <button type="button" onClick={() => setGuideTask(t)}>Get guide</button>
+                      {confirmId === t.id ? (
+                        <>
+                          <button type="button" onClick={() => handleDelete(t.id)}>Confirm delete</button>
+                          <button type="button" onClick={() => setConfirmId(null)}>Cancel</button>
+                        </>
+                      ) : (
+                        <button type="button" aria-label={`Delete ${t.title}`} onClick={() => setConfirmId(t.id)}>Delete</button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -179,8 +197,6 @@ export default function TasksPage() {
           )}
         </section>
       </div>
-
-      {guideTask && <GuidePanel task={guideTask} onClose={() => setGuideTask(null)} />}
     </section>
   );
 }

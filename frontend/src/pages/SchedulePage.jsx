@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSchedule, generateSchedule, rescheduleSchedule, markBlock, getTasks } from '../api.js';
 import { addDays, formatDay, startOfWeek, today } from '../dateUtils.js';
+import BlockPanel from '../components/BlockPanel.jsx';
+
+// Block ids change when the schedule is rebuilt, so the selection is remembered by task, date and start time.
+const blockKey = (b) => `${b.taskId}|${b.date}|${b.start}`;
 
 export default function SchedulePage() {
   const [blocks, setBlocks] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [version, setVersion] = useState(0);
   const [weekStart, setWeekStart] = useState(startOfWeek(today()));
+  const [selectedKey, setSelectedKey] = useState(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const panelRef = useRef(null);
 
   async function load() {
     try {
@@ -65,7 +71,13 @@ export default function SchedulePage() {
     }
   }
 
+  function select(block) {
+    setSelectedKey(blockKey(block));
+    setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0);
+  }
+
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const selected = blocks.find((b) => blockKey(b) === selectedKey) ?? null;
   const upcoming = tasks
     .filter((t) => t.status !== 'Done' && t.deadline)
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
@@ -104,26 +116,42 @@ export default function SchedulePage() {
                 <p>No study blocks</p>
               ) : (
                 <ul>
-                  {dayBlocks.map((b) => (
-                    <li key={b.id} className="block">
-                      <strong>{b.start}-{b.end}</strong>
-                      <br />
-                      {b.title}
-                      <br />
-                      {b.status}
-                      {b.status === 'Planned' && (
+                  {dayBlocks.map((b) => {
+                    const isSelected = blockKey(b) === selectedKey;
+                    return (
+                      <li key={b.id} className={isSelected ? 'block selected' : 'block'}>
+                        <strong>{b.start}-{b.end}</strong>
+                        <br />
+                        {b.title}
+                        <br />
+                        {b.status}
                         <div>
-                          <button type="button" onClick={() => handleMark(b.id, 'Done')}>Mark done</button>
-                          <button type="button" onClick={() => handleMark(b.id, 'Missed')}>Mark missed</button>
+                          <button type="button" aria-pressed={isSelected} onClick={() => select(b)}>
+                            {isSelected ? 'Selected' : 'Details and guide'}
+                          </button>
+                          {b.status === 'Planned' && (
+                            <>
+                              <button type="button" onClick={() => handleMark(b.id, 'Done')}>Mark done</button>
+                              <button type="button" onClick={() => handleMark(b.id, 'Missed')}>Mark missed</button>
+                            </>
+                          )}
                         </div>
-                      )}
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
           );
         })}
+      </div>
+
+      <div ref={panelRef}>
+        {selected ? (
+          <BlockPanel block={selected} />
+        ) : (
+          <p>Select a block (Details and guide) to see why it is scheduled there and to get an AI guide for its task.</p>
+        )}
       </div>
 
       <div className="split">

@@ -78,6 +78,7 @@ export const getTasks = () => request('/tasks');
 export const createTask = (task) => request('/tasks', { method: 'POST', body: JSON.stringify(task) });
 export const updateTask = (id, changes) =>
   request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(changes) });
+export const deleteTask = (id) => request(`/tasks/${id}`, { method: 'DELETE' });
 
 // ---- availability ----
 
@@ -92,6 +93,7 @@ export const generateSchedule = () => request('/schedule/generate', { method: 'P
 export const rescheduleSchedule = () => request('/schedule/reschedule', { method: 'POST' });
 export const markBlock = (id, status) =>
   request(`/schedule/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+export const getBlockExplanation = (id) => request(`/schedule/blocks/${id}/explanation`);
 
 // ---- AI guide ----
 

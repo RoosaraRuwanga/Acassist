@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createGuide, getGuide } from '../api.js';
 
-/** Shows the AI guide for one task and lets the student generate or refresh it. */
+/** The AI guide for one task. It reloads whenever a different task is passed in. */
 export default function GuidePanel({ task, onClose }) {
   const [guide, setGuide] = useState(null);
   const [note, setNote] = useState('');
@@ -12,6 +12,7 @@ export default function GuidePanel({ task, onClose }) {
   useEffect(() => {
     let cancelled = false;
     setGuide(null);
+    setNote('');
     setError('');
     setLoading(true);
     getGuide(task.id)
@@ -44,8 +45,8 @@ export default function GuidePanel({ task, onClose }) {
   return (
     <section className="guide-panel" aria-label="AI guide">
       <header>
-        <h2>AI guide: {task.title}</h2>
-        <button type="button" onClick={onClose}>Close</button>
+        <h3>AI guide for this task</h3>
+        {onClose && <button type="button" onClick={onClose}>Close</button>}
       </header>
 
       <div>
@@ -64,7 +65,7 @@ export default function GuidePanel({ task, onClose }) {
         <div className="guide">
           <p>{guide.summary}</p>
 
-          <h3>Steps</h3>
+          <h4>Steps</h4>
           <ol>
             {(guide.steps ?? []).map((s, i) => (
               <li key={i}>
@@ -75,28 +76,28 @@ export default function GuidePanel({ task, onClose }) {
             ))}
           </ol>
 
-          <h3>Key concepts</h3>
+          <h4>Key concepts</h4>
           <ul>
             {(guide.keyConcepts ?? []).map((c, i) => (
               <li key={i}>{c}</li>
             ))}
           </ul>
 
-          <h3>Self-check questions</h3>
+          <h4>Self-check questions</h4>
           <ul>
             {(guide.selfCheckQuestions ?? []).map((q, i) => (
               <li key={i}>{q}</li>
             ))}
           </ul>
 
-          <h3>Common mistakes</h3>
+          <h4>Common mistakes</h4>
           <ul>
             {(guide.commonMistakes ?? []).map((m, i) => (
               <li key={i}>{m}</li>
             ))}
           </ul>
 
-          <h3>When to ask your lecturer</h3>
+          <h4>When to ask your lecturer</h4>
           <p>{guide.askLecturerWhen}</p>
         </div>
       )}

@@ -4,8 +4,10 @@ import com.acassist.model.Course;
 import com.acassist.model.Dtos.TaskRequest;
 import com.acassist.model.Dtos.TaskUpdate;
 import com.acassist.model.Dtos.TaskView;
+import com.acassist.model.StudyBlock;
 import com.acassist.model.Task;
 import com.acassist.repository.CourseRepository;
+import com.acassist.repository.StudyBlockRepository;
 import com.acassist.repository.TaskRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +24,12 @@ public class TaskService {
 
     private final TaskRepository tasks;
     private final CourseRepository courses;
+    private final StudyBlockRepository blocks;
 
-    public TaskService(TaskRepository tasks, CourseRepository courses) {
+    public TaskService(TaskRepository tasks, CourseRepository courses, StudyBlockRepository blocks) {
         this.tasks = tasks;
         this.courses = courses;
+        this.blocks = blocks;
     }
 
     public List<TaskView> list(long ownerId) {
@@ -83,6 +87,17 @@ public class TaskService {
             t.status = u.status();
         }
         return view(tasks.save(t), courseNames(ownerId));
+    }
+
+    @Transactional
+    public void delete(long ownerId, Long taskId) {
+        Task task = tasks.findByIdAndOwnerId(taskId, ownerId)
+                .orElseThrow(() -> new LMSExceptions.BadRequestException("Task not found."));
+        List<StudyBlock> related = blocks.findByOwnerIdOrderByBlockDateAscStartTimeAsc(ownerId).stream()
+                .filter(b -> taskId.equals(b.taskId))
+                .toList();
+        blocks.deleteAll(related);
+        tasks.delete(task);
     }
 
     private Map<Long, String> courseNames(long ownerId) {
