@@ -1,11 +1,13 @@
 package com.acassist.service;
 
+import com.acassist.model.BusyDay;
 import com.acassist.model.Course;
 import com.acassist.model.Dtos.AvailabilityDayView;
 import com.acassist.model.Dtos.BlockView;
 import com.acassist.model.Dtos.ScheduleResult;
 import com.acassist.model.StudyBlock;
 import com.acassist.model.Task;
+import com.acassist.repository.BusyDayRepository;
 import com.acassist.repository.CourseRepository;
 import com.acassist.repository.StudyBlockRepository;
 import com.acassist.repository.TaskRepository;
@@ -42,15 +44,17 @@ public class ScheduleService {
     private final CourseRepository courses;
     private final StudyBlockRepository blocks;
     private final AvailabilityService availability;
+    private final BusyDayRepository busyDays;
     private final int maxHoursPerDay;
 
     public ScheduleService(TaskRepository tasks, CourseRepository courses, StudyBlockRepository blocks,
-                           AvailabilityService availability,
+                           AvailabilityService availability, BusyDayRepository busyDays,
                            @Value("${planner.max-hours-per-day:4}") int maxHoursPerDay) {
         this.tasks = tasks;
         this.courses = courses;
         this.blocks = blocks;
         this.availability = availability;
+        this.busyDays = busyDays;
         this.maxHoursPerDay = maxHoursPerDay;
     }
 
@@ -76,6 +80,7 @@ public class ScheduleService {
         Map<String, AvailabilityDayView> windows = availability.days(ownerId).stream()
                 .collect(Collectors.toMap(AvailabilityDayView::day, d -> d));
 
+        List<BusyDay> busy = busyDays.findByOwnerId(ownerId);
         LocalDate today = LocalDate.now();
         LocalTime now = LocalTime.now();
         Map<LocalDate, int[]> dayState = new HashMap<>();
@@ -93,7 +98,7 @@ public class ScheduleService {
             remaining = ((Math.max(remaining, 0) + SLOT - 1) / SLOT) * SLOT;
 
             for (LocalDate d = today; remaining > 0 && !d.isAfter(t.deadline); d = d.plusDays(1)) {
-                int[] st = dayState.computeIfAbsent(d, day -> initDay(day, today, now, windows));
+                int[] st = dayState.computeIfAbsent(d, day -> initDay(day, today, now, windows, busy));
                 if (st[1] < 0) {
                     continue; // no study window on this day
                 }
@@ -163,7 +168,8 @@ public class ScheduleService {
     // ---- helpers ----
 
     /** Returns {cursor minute, window end minute (-1 if none), remaining daily minutes}. */
-    private int[] initDay(LocalDate day, LocalDate today, LocalTime now, Map<String, AvailabilityDayView> windows) {
+    private int[] initDay(LocalDate day, LocalDate today, LocalTime now,
+                          Map<String, AvailabilityDayView> windows, List<BusyDay> busy) {
         String name = day.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
         AvailabilityDayView w = windows.get(name);
         if (w == null || w.rest() || w.from() == null || w.from().isBlank() || w.to() == null || w.to().isBlank()) {
@@ -177,6 +183,30 @@ public class ScheduleService {
             if (end <= start) {
                 return new int[]{0, -1, 0};
             }
+            // Busy periods cut the window. If a busy period splits it, the longer free part is used.
+            for (BusyDay b : busy) {
+                if (!appliesOn(b, day)) {
+                    continue;
+                }
+                int busyStart = b.allDay ? 0 : toMinute(b.fromTime);
+                int busyEnd = b.allDay ? 24 * 60 : toMinute(b.toTime);
+                if (busyEnd <= start || busyStart >= end) {
+                    continue;
+                }
+                int before = Math.max(0, busyStart - start);
+                int after = Math.max(0, end - busyEnd);
+                if (before > 0 && before >= after) {
+                    end = busyStart;
+                } else if (after > 0) {
+                    start = busyEnd;
+                } else {
+                    return new int[]{0, -1, 0};
+                }
+            }
+            if (end <= start) {
+                return new int[]{0, -1, 0};
+            }
+
             int cursor = start;
             if (day.equals(today)) {
                 int nowMinute = now.getHour() * 60 + now.getMinute();
@@ -186,6 +216,12 @@ public class ScheduleService {
         } catch (RuntimeException e) {
             return new int[]{0, -1, 0};
         }
+    }
+
+    private boolean appliesOn(BusyDay b, LocalDate day) {
+        return b.busyDate.equals(day)
+                || (b.repeatWeekly && !day.isBefore(b.busyDate)
+                && day.getDayOfWeek() == b.busyDate.getDayOfWeek());
     }
 
     private int neededMinutes(Task t) {

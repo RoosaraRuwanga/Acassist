@@ -86,6 +86,11 @@ export const getAvailability = () => request('/availability');
 export const saveAvailability = (data) =>
   request('/availability', { method: 'PUT', body: JSON.stringify(data) });
 
+export const getBusyDays = () => request('/availability/busy');
+export const createBusyDay = (busy) =>
+  request('/availability/busy', { method: 'POST', body: JSON.stringify(busy) });
+export const deleteBusyDay = (id) => request(`/availability/busy/${id}`, { method: 'DELETE' });
+
 // ---- schedule ----
 
 export const getSchedule = () => request('/schedule/current');

@@ -24,7 +24,7 @@ export default function LoginPage({ onLoggedIn }) {
 
   return (
     <main className="login">
-      <h1>Study Planner</h1>
+      <h1>Acassist!</h1>
       <h2>Log in with your LMS account</h2>
 
       <form onSubmit={handleSubmit}>

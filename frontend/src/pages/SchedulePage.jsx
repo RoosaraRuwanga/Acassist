@@ -105,6 +105,13 @@ export default function SchedulePage() {
         <li>Done</li>
         <li>Missed</li>
       </ul>
+      <div ref={panelRef}>
+        {selected ? (
+          <BlockPanel block={selected} />
+        ) : (
+		  <p>Select a block (Details and guide) to see why it is scheduled there. You can also get some assistance with a task with the Guide.</p>
+        )}
+      </div>
 
       <div className="week">
         {days.map((iso) => {
@@ -119,7 +126,7 @@ export default function SchedulePage() {
                   {dayBlocks.map((b) => {
                     const isSelected = blockKey(b) === selectedKey;
                     return (
-                      <li key={b.id} className={isSelected ? 'block selected' : 'block'}>
+                      <li key={b.id} className={`block ${b.status.toLowerCase()}${isSelected ? ' selected' : ''}`}>
                         <strong>{b.start}-{b.end}</strong>
                         <br />
                         {b.title}
@@ -144,14 +151,6 @@ export default function SchedulePage() {
             </section>
           );
         })}
-      </div>
-
-      <div ref={panelRef}>
-        {selected ? (
-          <BlockPanel block={selected} />
-        ) : (
-          <p>Select a block (Details and guide) to see why it is scheduled there and to get an AI guide for its task.</p>
-        )}
       </div>
 
       <div className="split">

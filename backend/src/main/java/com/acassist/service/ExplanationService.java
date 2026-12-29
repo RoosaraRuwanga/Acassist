@@ -72,9 +72,9 @@ public class ExplanationService {
         }
         if (rank > 0) {
             String tie = t.weight != null
-                    ? ", and its grade weight of " + t.weight + "% decides ties between tasks due on the same day."
+                    ? ", and its grade weight of " + t.weight + "% decides between tasks that are due on the same day."
                     : ".";
-            reasons.add("Priority: tasks are planned earliest deadline first. This is task " + rank
+            reasons.add("Priority: tasks are planned earliest, deadline first. This is task " + rank
                     + " of " + open.size() + " by deadline" + tie);
         }
 

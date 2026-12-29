@@ -2,7 +2,7 @@ export default function Layout({ pages, current, onNavigate, user, onLogout, chi
   return (
     <div className="app">
       <header className="topbar">
-        <p className="brand">Study Planner</p>
+        <p className="brand">Acassist</p>
         <nav aria-label="Main">
           <ul>
             {pages.map((name) => (
